@@ -1,0 +1,48 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  overflow: hidden;
+  min-height: 100vh;
+  background: radial-gradient(circle at 50% 55%, #2c5f4a 0%, #0f2a22 70%, #08140f 100%);
+  color: #f7ecd0;
+  font-family: Georgia, "Times New Roman", serif;
+  text-align: center;
+}
+
+header {
+  position: fixed;
+  inset: 0 0 auto 0;
+  padding: 20px 12px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+h1 {
+  font-size: clamp(1.4rem, 4vw, 2.2rem);
+  margin-bottom: 6px;
+}
+
+#escena {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  touch-action: manipulation;
+}
+
+#escena:focus-visible {
+  outline: 3px solid #e0b354;
+  outline-offset: -3px;
+}
+
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
