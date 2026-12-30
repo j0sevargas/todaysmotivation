@@ -152,9 +152,38 @@
 
   function destinoMostrada() {
     const altoVisible = 2 * (camara.position.z - Z_MOSTRADA) * Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
-    const escala = Math.min((altoVisible * 0.68) / ALTO, (altoVisible * camara.aspect * 0.9) / ANCHO);
-    return { posicion: new THREE.Vector3(0, -altoVisible * 0.07, Z_MOSTRADA), giro: frenteHaciaCamara, escala };
+    // Fracción de la pantalla que ocupa el encabezado, para que no tape la carta.
+    const encabezado = document.querySelector('header').offsetHeight / canvas.clientHeight;
+    const altoCarta = Math.min(0.68, 0.96 - encabezado);
+    const escala = Math.min((altoVisible * altoCarta) / ALTO, (altoVisible * camara.aspect * 0.9) / ANCHO);
+    const y = -altoVisible * Math.max(0.07, encabezado / 2);
+    return { posicion: new THREE.Vector3(0, y, Z_MOSTRADA), giro: frenteHaciaCamara, escala };
   }
+
+  const PROBABILIDAD_ESPECIAL = 0.01;
+  let imagenEspecial = null;
+  // Con file:// el navegador no deja usar la imagen en WebGL.
+  if (location.protocol !== 'file:' && new URLSearchParams(location.search).has('jj')) {
+    try {
+      const imagen = new Image();
+      imagen.src = 'sp.jpg';
+      await imagen.decode();
+      imagenEspecial = imagen;
+      document.querySelector('h1').append(' ★');
+    } catch (error) {
+      console.error('No se pudo cargar la carta especial', error);
+    }
+  }
+
+  const crearFrenteEspecial = () => crearTextura((ctx, w, h) => {
+    const escala = Math.min(w / imagenEspecial.width, h / imagenEspecial.height);
+    const ancho = imagenEspecial.width * escala;
+    const alto = imagenEspecial.height * escala;
+    // Mismo azul del borde de la imagen, para rellenar lo que no cubre.
+    ctx.fillStyle = '#474571';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(imagenEspecial, (w - ancho) / 2, (h - alto) / 2, ancho, alto);
+  });
 
   let estado = 'mazo';
   let mostrada = null;
@@ -166,15 +195,18 @@
     canvas.style.cursor = 'default';
     ayuda.textContent = ' ';
 
-    let indice;
-    do indice = Math.floor(Math.random() * CITAS.length);
-    while (indice === ultimaCita);
-    ultimaCita = indice;
+    const esEspecial = imagenEspecial !== null && Math.random() < PROBABILIDAD_ESPECIAL;
+    let indice = ultimaCita;
+    if (!esEspecial) {
+      do indice = Math.floor(Math.random() * CITAS.length);
+      while (indice === ultimaCita);
+      ultimaCita = indice;
+    }
 
     // Se evita la carta superior e inferior para que salga de dentro del mazo.
     const carta = cartas[1 + Math.floor(Math.random() * (cartas.length - 2))];
     const frente = new THREE.MeshLambertMaterial({
-      map: crearFrente(CITAS[indice]),
+      map: esEspecial ? crearFrenteEspecial() : crearFrente(CITAS[indice]),
       emissive: 0x222222,
     });
     mostrada = {
@@ -191,7 +223,7 @@
     await animar(carta, destinoMostrada(), 0.9);
 
     estado = 'mostrada';
-    textoCita.textContent = CITAS[indice];
+    textoCita.textContent = esEspecial ? 'Carta especial: Star Platinum' : CITAS[indice];
     ayuda.textContent = 'Haz clic para devolver la carta al mazo';
     canvas.style.cursor = 'pointer';
   }
